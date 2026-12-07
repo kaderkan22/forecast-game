@@ -1,0 +1,61 @@
+{% extends "global/Page.html" %}
+
+{% block title %}Instructions{% endblock %}
+
+{% block content %}
+
+<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; border-radius: 12px; color: white; margin-bottom: 20px;">
+  <h1 style="margin: 0;">Forecast Sharing Game — Instructions</h1>
+  <p style="margin: 6px 0 0 0;">Your role: <strong>{{ my_role }}</strong>. Please read carefully.</p>
+</div>
+
+<div style="background: #f5f7fb; padding: 20px; border-radius: 10px; line-height: 1.7; font-size: 14.5px;">
+
+  <h3 style="color: #1F3864; margin-top: 0;">Your Reward</h3>
+  <p>You will receive a participation bonus, and you can win a monetary prize depending on your performance. Everybody receives lottery tickets based on their <strong>Total Profit</strong> in the game: <strong>[X] francs = 1 ticket</strong>, rounded to the nearest integer. After all sessions are finished, a winner is drawn using the ticket numbers and informed via email. Careful decisions earn more tickets.</p>
+
+  <h3 style="color: #1F3864;">The Game Scenario</h3>
+  <p>You are involved in the management of either a <strong>Retailer</strong>, who sells a product to consumers and knows the market closely, or a <strong>Supplier</strong>, who builds production capacity and produces the product for the Retailer. Your role stays the same throughout the game. You are matched with a randomly chosen participant and stay matched with the <strong>same partner</strong> throughout. All interaction is anonymous and happens only through the computer.</p>
+  <p>Actual demand each period is: <strong>250 + the market signal + a market factor</strong>. Each value of the signal and the factor is equally likely.</p>
+
+  <!-- KEY NUMBERS BOX -->
+  <div style="background: #fffbe6; border: 2px solid #f0c419; border-radius: 10px; padding: 14px 18px; margin: 14px 0;">
+    <p style="margin: 0 0 8px 0; font-weight: bold; color: #8a6d00;">📌 KEY NUMBERS</p>
+    <table style="width: 100%; font-size: 14px; border-collapse: collapse;">
+      <tr><td style="padding: 3px 0;">Average demand</td><td style="text-align: right;"><strong>250 units</strong></td></tr>
+      <tr><td style="padding: 3px 0;">Market signal (only the Retailer sees it)</td><td style="text-align: right;"><strong>a whole number between −150 and +150</strong></td></tr>
+      <tr><td style="padding: 3px 0;">Market factor (nobody sees it)</td><td style="text-align: right;"><strong>a whole number between −25 and +25</strong></td></tr>
+      <tr><td style="padding: 3px 0;">Retailer earns</td><td style="text-align: right;"><strong>25 francs per unit sold</strong></td></tr>
+      <tr><td style="padding: 3px 0;">Supplier earns</td><td style="text-align: right;"><strong>75 francs per unit sold</strong></td></tr>
+      <tr><td style="padding: 3px 0;">Supplier pays for capacity</td><td style="text-align: right;"><strong>15 francs per unit built</strong> (sold or not)</td></tr>
+    </table>
+  </div>
+
+  <h3 style="color: #1F3864;">Timeline of Each Period</h3>
+  <p><strong>1.</strong> The Retailer privately observes the <strong>market signal</strong>. Only the Retailer sees this number.</p>
+  <p><strong>2.</strong> The Retailer sends a <strong>report</strong> about the signal to the Supplier. The report can be any value; it does not have to equal the signal.</p>
+  <p><strong>3.</strong> The Supplier sees the report{% if ai_enabled %} <strong>and a demand forecast produced by an AI system</strong>. The AI predicts demand using years of historical market data; it forms its forecast independently of the Retailer's report{% endif %}, then chooses a <strong>production capacity</strong> between 0 and 425 units.</p>
+  <p><strong>4.</strong> Actual demand is realized. <strong>Units sold = the smaller of capacity and demand.</strong></p>
+  <p><strong>5.</strong> Profits are calculated and the period ends.</p>
+
+  <h3 style="color: #1F3864;">Calculating Profits</h3>
+  <p><strong>Retailer Profit = 25 × units sold</strong></p>
+  <p><strong>Supplier Profit = 75 × units sold − 15 × capacity</strong><br>
+  Building above demand wastes capacity cost; building below demand loses sales. The Supplier's profit can be negative in a period.</p>
+
+  <h3 style="color: #1F3864;">Trial Area</h3>
+  <p>Before submitting, you can try different values with a scrollbar. {% if my_role == 'Supplier' %}For each trial capacity, a table and a chart show your profit under several possible demand levels.{% else %}A chart illustrates how your report relates to your own profit.{% endif %} The trial area does <strong>not</strong> show a recommended or best decision. Do not press the submit button until you are sure.</p>
+
+  <h3 style="color: #1F3864;">History &amp; Waiting</h3>
+  <p>After each period you see the realized demand, your own decision, your partner's decision, and your own profit. A table on your screen keeps this history for all previous periods. To move on, both players must submit — you may need to wait for your partner. Please decide within about 120 seconds.</p>
+
+  <h3 style="color: #1F3864;">Length of the Game</h3>
+  <p>The game lasts <strong>10 periods</strong>. Each period's profit is added to your Total Profit, which determines your ticket number at the end.</p>
+
+</div>
+
+<div style="text-align: center; margin-top: 20px;">
+  {% next_button "I have read the instructions — Start →" %}
+</div>
+
+{% endblock %}

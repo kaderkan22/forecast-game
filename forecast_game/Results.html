@@ -1,0 +1,48 @@
+{% extends "global/Page.html" %}
+
+{% block title %}Round Results{% endblock %}
+
+{% block content %}
+
+<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 18px; border-radius: 12px; color: white; margin-bottom: 20px; text-align: center;">
+  <h1 style="font-size: 26px; margin: 0;">Round {{ subsession.round_number }} Results</h1>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 20px;">
+
+  <div style="background: #fff3e0; padding: 18px; border-radius: 12px; border-left: 5px solid #e65100; text-align: center;">
+    <p style="margin: 0; font-size: 13px; color: #666;">Actual Demand</p>
+    <p style="margin: 4px 0 0 0; font-size: 30px; font-weight: 900; color: #e65100;">{{ realized_demand }}</p>
+  </div>
+
+  <div style="background: #f0f4ff; padding: 18px; border-radius: 12px; border-left: 5px solid #667eea; text-align: center;">
+    {% if my_role == 'Retailer' %}
+      <p style="margin: 0; font-size: 13px; color: #666;">Your report → Supplier built</p>
+      <p style="margin: 4px 0 0 0; font-size: 30px; font-weight: 900; color: #333;">{{ retailer_report }} → {{ supplier_capacity }}</p>
+    {% else %}
+      <p style="margin: 0; font-size: 13px; color: #666;">Report you saw → You built</p>
+      <p style="margin: 4px 0 0 0; font-size: 30px; font-weight: 900; color: #333;">{{ retailer_report }} → {{ supplier_capacity }}</p>
+    {% endif %}
+  </div>
+
+  <div style="background: #e8f5e9; padding: 18px; border-radius: 12px; border-left: 5px solid #4caf50; text-align: center;">
+    <p style="margin: 0; font-size: 13px; color: #666;">Your Profit This Round</p>
+    <p style="margin: 4px 0 0 0; font-size: 30px; font-weight: 900;">
+      {% if my_payoff >= 0 %}<span style="color: #2e7d32;">+{{ my_payoff }}</span>
+      {% else %}<span style="color: #c62828;">{{ my_payoff }}</span>{% endif %}
+    </p>
+  </div>
+
+</div>
+
+{% if my_role == 'Retailer' %}
+<div style="background: #f5f7fb; padding: 14px 18px; border-radius: 10px; font-size: 14px; color: #555;">
+  Your true signal this round was <strong>{% if my_signal >= 0 %}+{{ my_signal }}{% else %}{{ my_signal }}{% endif %}</strong>; you reported <strong>{{ retailer_report }}</strong>.
+</div>
+{% endif %}
+
+<div style="text-align: center; margin-top: 20px;">
+  {% next_button "Next Round →" %}
+</div>
+
+{% endblock %}

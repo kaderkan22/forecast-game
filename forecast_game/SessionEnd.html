@@ -1,0 +1,17 @@
+{% extends "global/Page.html" %}
+
+{% block title %}Session Completed{% endblock %}
+
+{% block content %}
+<div style="background: #f5f7fa; padding: 20px; border-radius: 12px; margin-bottom: 16px;">
+    <h3 style="margin-top: 0;">Thank you for participating!</h3>
+    <p><strong>Your decision:</strong> {% if my_opt_in %}Yes (Opted in){% else %}No (Did not opt in){% endif %}</p>
+    <p><strong>Partner's decision:</strong> {% if partner_opt_in %}Yes (Opted in){% else %}No (Did not opt in){% endif %}</p>
+    <hr>
+    {% if both_opt_in %}
+    <p style="color: #2e7d32; font-weight: bold;">Outcome: Both you and your partner agreed to enter risk-sharing negotiations.</p>
+    {% else %}
+    <p style="color: #555; font-weight: bold;">Outcome: Risk-sharing negotiation did not take place because both parties did not opt in.</p>
+    {% endif %}
+</div>
+{% endblock %}

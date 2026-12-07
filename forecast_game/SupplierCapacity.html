@@ -1,0 +1,185 @@
+{% extends "global/Page.html" %}
+
+{% block title %}Supplier: Capacity Decision{% endblock %}
+
+{% block content %}
+
+<div style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); padding: 14px 20px; border-radius: 12px; color: white; margin-bottom: 16px;">
+  <h1 style="font-size: 22px; margin: 0;">Supplier — Round {{ subsession.round_number }}</h1>
+</div>
+
+<!-- INFO CARDS -->
+<div style="display: grid; grid-template-columns: {% if ai_enabled %}1fr 1fr{% else %}1fr{% endif %}; gap: 12px; margin-bottom: 16px;">
+
+  <div style="background: #f0f4ff; padding: 14px 18px; border-radius: 10px; border-left: 4px solid #667eea;">
+    <p style="margin: 0; font-size: 13px; color: #667eea; font-weight: bold;">Retailer's Report (signal)</p>
+    <p style="margin: 4px 0 0 0; font-size: 26px; font-weight: 900; color: #333;">
+      {% if retailer_report >= 0 %}+{{ retailer_report }}{% else %}{{ retailer_report }}{% endif %}
+      <span style="font-size: 14px; font-weight: normal;">→ forecast {{ report_total }} units</span>
+    </p>
+  </div>
+
+  {% if ai_enabled %}
+  <div style="background: #f0f7ff; padding: 14px 18px; border-radius: 10px; border-left: 4px solid #2196f3;">
+    <p style="margin: 0; font-size: 13px; color: #2196f3; font-weight: bold;">AI Demand Forecast (from historical data)</p>
+    <p style="margin: 4px 0 0 0; font-size: 26px; font-weight: 900; color: #333;">{{ ai_suggestion }} <span style="font-size: 14px; font-weight: normal;">units</span></p>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- MAIN GRID -->
+<div style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: start;">
+
+  <!-- LEFT: chart + scenario table -->
+  <div style="display: flex; flex-direction: column; gap: 12px;">
+
+    <div style="background: #f5f5f5; padding: 14px; border-radius: 12px;">
+      <p style="margin: 0 0 8px 0; font-size: 14px; font-weight: bold;">Your profit at different demand levels</p>
+      <div style="position: relative; width: 100%; height: 250px; background: white; border-radius: 10px; padding: 10px; box-sizing: border-box;">
+        <canvas id="profitChart"></canvas>
+      </div>
+      <p style="color: #888; font-size: 11px; margin: 6px 0 0 0;">Red dashed line = your current capacity choice. Axes are fixed.</p>
+    </div>
+
+    <div style="background: #f5f5f5; padding: 14px; border-radius: 12px;">
+      <p style="margin: 0 0 8px 0; font-size: 14px; font-weight: bold;">Trial table: if demand turns out to be…</p>
+      <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: center;">
+        <thead>
+          <tr style="background: #dfe6f3;">
+            <th style="padding: 6px;">Possible demand</th>
+            <th style="padding: 6px;">Your profit at capacity <span class="capEcho">250</span></th>
+          </tr>
+        </thead>
+        <tbody id="scenarioBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: decision -->
+  <form method="post" style="background: #ffe9e9; padding: 18px; border-radius: 12px; display: flex; flex-direction: column; gap: 12px; align-self: start;">
+    <label style="font-size: 15px; font-weight: bold; margin: 0;">How many units of capacity will you build?</label>
+    <p style="margin: 0; font-size: 12.5px; color: #555;">
+      You earn <strong>$75 per unit sold</strong> and pay <strong>$15 per unit of capacity</strong>, sold or not.
+    </p>
+    <input type="range" id="capacity_slider" min="0" max="600" value="250"
+           style="width: 100%; height: 32px; cursor: pointer; accent-color: #ee5a6f;">
+    <input type="number" name="capacity" id="capacity_number" min="0" max="600" value="250" required
+           style="width: 100%; padding: 12px; font-size: 18px; border: 3px solid #ee5a6f; border-radius: 8px; text-align: center; box-sizing: border-box;">
+    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 16px; background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); border: none; font-weight: bold;">
+      Build Capacity →
+    </button>
+  </form>
+
+</div>
+
+{% if history %}
+<div style="background: #f5f7fb; padding: 14px 16px; border-radius: 10px; margin-top: 16px;">
+  <p style="margin: 0 0 8px 0; font-weight: bold; font-size: 14px;">Your previous rounds</p>
+  <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: center;">
+    <tr style="background: #dfe6f3;">
+      <th style="padding: 6px;">Round</th><th>Report you saw</th><th>You built</th><th>Demand</th><th>Your profit</th>
+    </tr>
+    {% for row in history %}
+    <tr style="background: white;">
+      <td style="padding: 6px;">{{ row.round }}</td><td>{{ row.report }}</td><td>{{ row.capacity }}</td><td>{{ row.demand }}</td><td>{{ row.payoff }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<script>
+  var slider = document.getElementById('capacity_slider');
+  var number = document.getElementById('capacity_number');
+
+  // O&Z payoff: 75*min(K,D) - 15*K
+  function supplierProfit(K, D) {
+    var sales = Math.min(K, D);
+    return 75 * sales - 15 * K;
+  }
+
+  // Demand scenarios spanning [100, 600] including disruption
+  var demands = [100, 200, 300, 400, 500, 600];
+
+  var ctx = document.getElementById('profitChart').getContext('2d');
+  var Y_MIN = -9000, Y_MAX = 36000;
+
+  function curveData(K) {
+    return demands.map(function(d) { return {x: d, y: supplierProfit(K, d)}; });
+  }
+  function lineData(K) {
+    return [{x: K, y: Y_MIN}, {x: K, y: Y_MAX}];
+  }
+
+  var chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      datasets: [
+        {
+          label: 'Your profit at each demand',
+          data: curveData(250),
+          borderColor: '#4caf50', backgroundColor: 'rgba(76,175,80,0.08)',
+          borderWidth: 3, tension: 0, fill: true,
+          pointRadius: 4, pointBackgroundColor: '#4caf50', order: 2
+        },
+        {
+          label: 'Your capacity choice',
+          data: lineData(250),
+          borderColor: '#f44336', borderWidth: 3, borderDash: [8, 5],
+          pointRadius: 0, fill: false, order: 1
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: true, labels: { font: { size: 11 }, boxWidth: 12 } },
+        tooltip: {
+          filter: function(item) { return item.datasetIndex === 0; },
+          callbacks: { label: function(item) { return 'Demand ' + item.parsed.x + ' -> $' + item.parsed.y; } }
+        }
+      },
+      scales: {
+        x: { type: 'linear', min: 50, max: 625,
+             title: { display: true, text: 'Actual demand (units)', font: { size: 11 } } },
+        y: { min: Y_MIN, max: Y_MAX,
+             title: { display: true, text: 'Your profit ($)', font: { size: 11 } } }
+      }
+    }
+  });
+
+  function renderTable(K) {
+    var body = document.getElementById('scenarioBody');
+    var html = '';
+    for (var i = 0; i < demands.length; i++) {
+      var d = demands[i];
+      var p = supplierProfit(K, d);
+      var color = p < 0 ? '#c62828' : '#2e7d32';
+      html += '<tr style="background: white;"><td style="padding: 6px;">' + d +
+              '</td><td style="padding: 6px; color: ' + color + '; font-weight: bold;">$' + p + '</td></tr>';
+    }
+    body.innerHTML = html;
+    var echos = document.getElementsByClassName('capEcho');
+    for (var j = 0; j < echos.length; j++) { echos[j].textContent = K; }
+  }
+
+  function update(v) {
+    var K = parseInt(v); if (isNaN(K)) return;
+    if (K < 0) K = 0;
+    if (K > 600) K = 600;
+    chart.data.datasets[0].data = curveData(K);
+    chart.data.datasets[1].data = lineData(K);
+    chart.update();
+    renderTable(K);
+  }
+
+  slider.addEventListener('input', function() { number.value = this.value; update(this.value); });
+  number.addEventListener('input', function() { slider.value = this.value; update(this.value); });
+
+  renderTable(250);
+</script>
+
+{% endblock %}

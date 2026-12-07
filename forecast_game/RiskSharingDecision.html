@@ -1,0 +1,16 @@
+{% extends "global/Page.html" %}
+{% load otree %}
+
+{% block title %}Risk-Sharing Negotiation Decision{% endblock %}
+
+{% block content %}
+<div style="background: #f5f7fa; padding: 18px; border-radius: 10px; margin-bottom: 16px;">
+    <p>You have completed all 10 rounds with your current partner (Your role: <strong>{{ my_role }}</strong>).</p>
+    <p>Before finishing the session, you can choose whether to enter a negotiation with this partner to establish a <strong>risk-sharing agreement</strong> (sharing financial losses from unused capacity and unmet demand).</p>
+    <p><em>Note: Negotiations only proceed if <strong>both</strong> you and your partner select "Yes".</em></p>
+</div>
+
+{% formfields %}
+
+{% next_button %}
+{% endblock %}
